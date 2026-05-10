@@ -3,20 +3,44 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DSP Telecom Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: providers
+    description: Service providers (proveedores de servicio)
+  - name: warehouses
+    description: Warehouse management
+  - name: products
+    description: Product/material catalog
+  - name: purchases
+    description: Purchase records
+  - name: writeoffs
+    description: Inventory write-offs (bajas)
+  - name: assignments
+    description: Material assignments to providers
+  - name: usage
+    description: Material usage declarations
+  - name: boletas
+    description: Work orders (boletas/solicitudes)
+  - name: kpis
+    description: KPI and analytics
+  - name: dashboard
+    description: Dashboard summary
+  - name: messages
+    description: WhatsApp message templates
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +48,1550 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # --- AUTH ---
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSession"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordInput"
+      responses:
+        "200":
+          description: Password changed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # --- USERS (admin) ---
+  /users:
+    get:
+      operationId: listUsers
+      tags: [auth]
+      summary: List all users (admin only)
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [auth]
+      summary: Create a new user (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [auth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a user by ID
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    patch:
+      operationId: updateUser
+      tags: [auth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update a user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [auth]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Delete a user
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # --- PROVIDERS ---
+  /providers:
+    get:
+      operationId: listProviders
+      tags: [providers]
+      summary: List all service providers
+      parameters:
+        - name: active
+          in: query
+          required: false
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: List of providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Provider"
+    post:
+      operationId: createProvider
+      tags: [providers]
+      summary: Create a service provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderInput"
+      responses:
+        "201":
+          description: Provider created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+
+  /providers/{id}:
+    get:
+      operationId: getProvider
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a provider
+      responses:
+        "200":
+          description: Provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+    patch:
+      operationId: updateProvider
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update a provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProviderUpdate"
+      responses:
+        "200":
+          description: Updated provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Provider"
+    delete:
+      operationId: deleteProvider
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Delete a provider
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /providers/{id}/inventory:
+    get:
+      operationId: getProviderInventory
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a provider's mobile warehouse inventory
+      responses:
+        "200":
+          description: Provider inventory
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProviderStockItem"
+
+  /providers/{id}/kpis:
+    get:
+      operationId: getProviderKpis
+      tags: [providers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get KPIs summary for a specific provider
+      responses:
+        "200":
+          description: Provider KPIs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderKpi"
+
+  # --- WAREHOUSES ---
+  /warehouses:
+    get:
+      operationId: listWarehouses
+      tags: [warehouses]
+      summary: List all warehouses
+      responses:
+        "200":
+          description: Warehouses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Warehouse"
+    post:
+      operationId: createWarehouse
+      tags: [warehouses]
+      summary: Create a warehouse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseInput"
+      responses:
+        "201":
+          description: Warehouse created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warehouse"
+
+  /warehouses/{id}:
+    get:
+      operationId: getWarehouse
+      tags: [warehouses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a warehouse
+      responses:
+        "200":
+          description: Warehouse
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warehouse"
+    patch:
+      operationId: updateWarehouse
+      tags: [warehouses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update a warehouse
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseUpdate"
+      responses:
+        "200":
+          description: Updated warehouse
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warehouse"
+    delete:
+      operationId: deleteWarehouse
+      tags: [warehouses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Delete a warehouse
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /warehouses/{id}/stock:
+    get:
+      operationId: getWarehouseStock
+      tags: [warehouses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get stock levels for a warehouse
+      responses:
+        "200":
+          description: Stock items in warehouse
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StockItem"
+
+  # --- PRODUCTS ---
+  /products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: List all products/materials
+      parameters:
+        - name: requiresBarcode
+          in: query
+          required: false
+          schema:
+            type: ["boolean", "null"]
+        - name: isSerialTracked
+          in: query
+          required: false
+          schema:
+            type: ["boolean", "null"]
+        - name: lowStock
+          in: query
+          required: false
+          schema:
+            type: ["boolean", "null"]
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+    post:
+      operationId: createProduct
+      tags: [products]
+      summary: Create a product/material
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Product created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [products]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a product
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    patch:
+      operationId: updateProduct
+      tags: [products]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update a product
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+    delete:
+      operationId: deleteProduct
+      tags: [products]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Delete a product
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /products/low-stock:
+    get:
+      operationId: listLowStockProducts
+      tags: [products]
+      summary: List products below minimum stock level (EOQ alerts)
+      responses:
+        "200":
+          description: Low stock products
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LowStockAlert"
+
+  /products/by-barcode/{barcode}:
+    get:
+      operationId: getProductByBarcode
+      tags: [products]
+      parameters:
+        - name: barcode
+          in: path
+          required: true
+          schema:
+            type: string
+      summary: Look up a product by barcode (for mobile scanning)
+      responses:
+        "200":
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+
+  /products/serial-units:
+    get:
+      operationId: listSerialUnits
+      tags: [products]
+      summary: List all serialized equipment units (ONTs/IPTVs)
+      parameters:
+        - name: productId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: providerId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Serial units
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SerialUnit"
+    post:
+      operationId: createSerialUnit
+      tags: [products]
+      summary: Register a serialized unit (ONT/IPTV) with serial number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SerialUnitInput"
+      responses:
+        "201":
+          description: Serial unit created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SerialUnit"
+
+  /products/serial-units/{id}:
+    get:
+      operationId: getSerialUnit
+      tags: [products]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a serialized unit
+      responses:
+        "200":
+          description: Serial unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SerialUnit"
+    patch:
+      operationId: updateSerialUnit
+      tags: [products]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update a serialized unit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SerialUnitUpdate"
+      responses:
+        "200":
+          description: Updated serial unit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SerialUnit"
+
+  # --- PURCHASES ---
+  /purchases:
+    get:
+      operationId: listPurchases
+      tags: [purchases]
+      summary: List purchase records
+      parameters:
+        - name: warehouseId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Purchases
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Purchase"
+    post:
+      operationId: createPurchase
+      tags: [purchases]
+      summary: Record a purchase (adds stock to warehouse)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseInput"
+      responses:
+        "201":
+          description: Purchase recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+
+  /purchases/{id}:
+    get:
+      operationId: getPurchase
+      tags: [purchases]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a purchase record
+      responses:
+        "200":
+          description: Purchase
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+
+  # --- WRITE-OFFS ---
+  /write-offs:
+    get:
+      operationId: listWriteOffs
+      tags: [writeoffs]
+      summary: List inventory write-offs (bajas)
+      parameters:
+        - name: warehouseId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Write-offs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/WriteOff"
+    post:
+      operationId: createWriteOff
+      tags: [writeoffs]
+      summary: Record an inventory write-off (baja)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WriteOffInput"
+      responses:
+        "201":
+          description: Write-off recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WriteOff"
+
+  /write-offs/{id}:
+    get:
+      operationId: getWriteOff
+      tags: [writeoffs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a write-off record
+      responses:
+        "200":
+          description: Write-off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WriteOff"
+
+  # --- MATERIAL ASSIGNMENTS ---
+  /assignments:
+    get:
+      operationId: listAssignments
+      tags: [assignments]
+      summary: List material assignments
+      parameters:
+        - name: providerId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      operationId: createAssignment
+      tags: [assignments]
+      summary: Create a material assignment for a provider (generates delivery form)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "201":
+          description: Assignment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /assignments/{id}:
+    get:
+      operationId: getAssignment
+      tags: [assignments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get an assignment with delivery form data
+      responses:
+        "200":
+          description: Assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /assignments/{id}/delivery-form:
+    get:
+      operationId: getDeliveryForm
+      tags: [assignments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get delivery form data for printing (media carta)
+      responses:
+        "200":
+          description: Delivery form
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeliveryForm"
+
+  # --- MATERIAL USAGE ---
+  /usage:
+    post:
+      operationId: declareUsage
+      tags: [usage]
+      summary: Provider declares materials used on a boleta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsageInput"
+      responses:
+        "201":
+          description: Usage recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageRecord"
+
+  /usage/boleta/{boletaId}:
+    get:
+      operationId: getBoletaUsage
+      tags: [usage]
+      parameters:
+        - name: boletaId
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get material usage declared for a boleta
+      responses:
+        "200":
+          description: Usage records for boleta
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsageRecord"
+
+  # --- WORK ORDERS (BOLETAS) ---
+  /boletas:
+    get:
+      operationId: listBoletas
+      tags: [boletas]
+      summary: List work orders with filters
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: providerId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: tipoTrabajo
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Work orders
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoletaList"
+
+  /boletas/upload-csv:
+    post:
+      operationId: uploadBoletasCsv
+      tags: [boletas]
+      summary: Upload CSV file with new work orders
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CsvUploadInput"
+      responses:
+        "200":
+          description: CSV processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsvUploadResult"
+
+  /boletas/map:
+    get:
+      operationId: getBoletasMap
+      tags: [boletas]
+      summary: Get boletas map data (for OpenStreetMap visualization)
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: tipoTrabajo
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Map points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoletaMapPoint"
+
+  /boletas/assign:
+    post:
+      operationId: assignBoletas
+      tags: [boletas]
+      summary: Assign multiple boletas to a provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoletaAssignInput"
+      responses:
+        "200":
+          description: Assignment result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /boletas/route-suggestion:
+    post:
+      operationId: getRouteSuggestion
+      tags: [boletas]
+      summary: Get optimized route suggestion for selected boletas
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RouteSuggestionInput"
+      responses:
+        "200":
+          description: Suggested route
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteSuggestion"
+
+  /boletas/cancelled:
+    get:
+      operationId: listCancelledBoletas
+      tags: [boletas]
+      summary: List cancelled boletas (rescue tray)
+      responses:
+        "200":
+          description: Cancelled boletas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}:
+    get:
+      operationId: getBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get a boleta detail
+      responses:
+        "200":
+          description: Boleta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+    patch:
+      operationId: updateBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update boleta data (admin only, while not executed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BoletaUpdate"
+      responses:
+        "200":
+          description: Updated boleta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/history:
+    get:
+      operationId: getBoletaHistory
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Get full history/audit trail for a boleta
+      responses:
+        "200":
+          description: History events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoletaHistoryEvent"
+
+  /boletas/{id}/start:
+    post:
+      operationId: startBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Provider starts work on boleta (En Proceso)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GpsLocationInput"
+      responses:
+        "200":
+          description: Boleta started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/execute:
+    post:
+      operationId: executeBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Provider marks boleta as executed with materials used
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExecuteBoletaInput"
+      responses:
+        "200":
+          description: Boleta executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/cancel:
+    post:
+      operationId: cancelBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Provider cancels a boleta with reason
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelBoletaInput"
+      responses:
+        "200":
+          description: Boleta cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/reschedule:
+    post:
+      operationId: rescheduleBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Provider requests reschedule (requires manager approval)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleInput"
+      responses:
+        "200":
+          description: Reschedule requested
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/reschedule/approve:
+    post:
+      operationId: approveReschedule
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Manager approves or rejects a reschedule request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleApprovalInput"
+      responses:
+        "200":
+          description: Reschedule processed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/reassign:
+    post:
+      operationId: reassignBoleta
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Reassign a boleta to another provider (or rescue from cancelled)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReassignBoletaInput"
+      responses:
+        "200":
+          description: Reassigned boleta
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Boleta"
+
+  /boletas/{id}/whatsapp-message:
+    get:
+      operationId: generateBoletaMessage
+      tags: [boletas]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Generate WhatsApp message for a boleta based on manager template
+      responses:
+        "200":
+          description: Generated message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GeneratedMessage"
+
+  # --- PENDING RESCHEDULES ---
+  /reschedules/pending:
+    get:
+      operationId: listPendingReschedules
+      tags: [boletas]
+      summary: List all pending reschedule approvals
+      responses:
+        "200":
+          description: Pending reschedules
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingReschedule"
+
+  # --- KPIs ---
+  /kpis/boletas:
+    get:
+      operationId: getBoletasKpis
+      tags: [kpis]
+      summary: Get work order KPIs (SLA, execution rates, etc.)
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [weekly, monthly, quarterly, yearly]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: providerId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Boletas KPIs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BoletasKpi"
+
+  /kpis/inventory:
+    get:
+      operationId: getInventoryKpis
+      tags: [kpis]
+      summary: Get inventory KPIs (material efficiency, turnover, etc.)
+      parameters:
+        - name: period
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [weekly, monthly, quarterly, yearly]
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: Inventory KPIs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryKpi"
+
+  # --- DASHBOARD ---
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get high-level dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityEvent"
+
+  /dashboard/boletas-by-type:
+    get:
+      operationId: getBoletasByType
+      tags: [dashboard]
+      summary: Get boleta counts grouped by type (for charts)
+      responses:
+        "200":
+          description: Counts by type
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoletaTypeCount"
+
+  /dashboard/boletas-by-status:
+    get:
+      operationId: getBoletasByStatus
+      tags: [dashboard]
+      summary: Get boleta counts grouped by status (for charts)
+      responses:
+        "200":
+          description: Counts by status
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BoletaStatusCount"
+
+  # --- MESSAGES/TEMPLATES ---
+  /messages/template:
+    get:
+      operationId: getMessageTemplate
+      tags: [messages]
+      summary: Get the current WhatsApp message template
+      responses:
+        "200":
+          description: Message template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageTemplate"
+    patch:
+      operationId: updateMessageTemplate
+      tags: [messages]
+      summary: Update the WhatsApp message template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageTemplateUpdate"
+      responses:
+        "200":
+          description: Updated template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageTemplate"
+
+  # --- FORM TEMPLATES ---
+  /form-templates:
+    get:
+      operationId: listFormTemplates
+      tags: [assignments]
+      summary: List material form templates (used for configuring delivery forms)
+      responses:
+        "200":
+          description: Form templates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FormTemplate"
+    post:
+      operationId: createFormTemplate
+      tags: [assignments]
+      summary: Create a material form template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormTemplateInput"
+      responses:
+        "201":
+          description: Form template created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormTemplate"
+
+  /form-templates/{id}:
+    patch:
+      operationId: updateFormTemplate
+      tags: [assignments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Update a form template
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FormTemplateUpdate"
+      responses:
+        "200":
+          description: Updated form template
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FormTemplate"
+    delete:
+      operationId: deleteFormTemplate
+      tags: [assignments]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      summary: Delete a form template
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +1602,1132 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: ["string", "null"]
+
+    # --- AUTH ---
+    LoginInput:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+
+    AuthSession:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    ChangePasswordInput:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          type: string
+
+    User:
+      type: object
+      required: [id, username, role, createdAt]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        role:
+          type: string
+          enum: [admin, gestor, proveedor]
+        providerId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    UserInput:
+      type: object
+      required: [username, password, role]
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, gestor, proveedor]
+        providerId:
+          type: ["integer", "null"]
+
+    UserUpdate:
+      type: object
+      properties:
+        username:
+          type: string
+        role:
+          type: string
+          enum: [admin, gestor, proveedor]
+        providerId:
+          type: ["integer", "null"]
+        isActive:
+          type: boolean
+
+    # --- PROVIDERS ---
+    Provider:
+      type: object
+      required: [id, name, rut, phone, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        rut:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+
+    ProviderInput:
+      type: object
+      required: [name, rut, phone]
+      properties:
+        name:
+          type: string
+        rut:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+
+    ProviderUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        rut:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    ProviderStockItem:
+      type: object
+      required: [productId, productName, unit, quantity, hasNegativeBalance]
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        hasNegativeBalance:
+          type: boolean
+
+    ProviderKpi:
+      type: object
+      required: [providerId, providerName, totalBoletas, executed, cancelled, rescheduled, executionRate, avgSlaHours, period]
+      properties:
+        providerId:
+          type: integer
+        providerName:
+          type: string
+        totalBoletas:
+          type: integer
+        executed:
+          type: integer
+        cancelled:
+          type: integer
+        rescheduled:
+          type: integer
+        executionRate:
+          type: number
+        avgSlaHours:
+          type: number
+        earlyFailureRate:
+          type: number
+        period:
+          type: string
+
+    # --- WAREHOUSES ---
+    Warehouse:
+      type: object
+      required: [id, name, location, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        location:
+          type: string
+        description:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    WarehouseInput:
+      type: object
+      required: [name, location]
+      properties:
+        name:
+          type: string
+        location:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    WarehouseUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        location:
+          type: string
+        description:
+          type: ["string", "null"]
+
+    StockItem:
+      type: object
+      required: [productId, productName, unit, quantity, minStock]
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        minStock:
+          type: number
+        eoqReorderPoint:
+          type: number
+        isLowStock:
+          type: boolean
+
+    # --- PRODUCTS ---
+    Product:
+      type: object
+      required: [id, code, name, unit, minStock, requiresBarcode, isSerialTracked, createdAt]
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        unit:
+          type: string
+        minStock:
+          type: number
+        eoqReorderPoint:
+          type: number
+        requiresBarcode:
+          type: boolean
+        barcode:
+          type: ["string", "null"]
+        isSerialTracked:
+          type: boolean
+        createdAt:
+          type: string
+        totalStock:
+          type: ["number", "null"]
+
+    ProductInput:
+      type: object
+      required: [code, name, unit, minStock]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        unit:
+          type: string
+        minStock:
+          type: number
+        eoqReorderPoint:
+          type: number
+        requiresBarcode:
+          type: boolean
+        barcode:
+          type: ["string", "null"]
+        isSerialTracked:
+          type: boolean
+
+    ProductUpdate:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        unit:
+          type: string
+        minStock:
+          type: number
+        eoqReorderPoint:
+          type: number
+        requiresBarcode:
+          type: boolean
+        barcode:
+          type: ["string", "null"]
+        isSerialTracked:
+          type: boolean
+
+    LowStockAlert:
+      type: object
+      required: [productId, productName, unit, currentStock, minStock, eoqReorderPoint, warehouseId, warehouseName]
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        unit:
+          type: string
+        currentStock:
+          type: number
+        minStock:
+          type: number
+        eoqReorderPoint:
+          type: number
+        warehouseId:
+          type: integer
+        warehouseName:
+          type: string
+
+    SerialUnit:
+      type: object
+      required: [id, productId, serialNumber, macAddress, status, createdAt]
+      properties:
+        id:
+          type: integer
+        productId:
+          type: integer
+        productName:
+          type: ["string", "null"]
+        serialNumber:
+          type: string
+        macAddress:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [in_stock, assigned, installed, returned, written_off]
+        providerId:
+          type: ["integer", "null"]
+        warehouseId:
+          type: ["integer", "null"]
+        boletaId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+
+    SerialUnitInput:
+      type: object
+      required: [productId, serialNumber]
+      properties:
+        productId:
+          type: integer
+        serialNumber:
+          type: string
+        macAddress:
+          type: ["string", "null"]
+        warehouseId:
+          type: ["integer", "null"]
+
+    SerialUnitUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [in_stock, assigned, installed, returned, written_off]
+        providerId:
+          type: ["integer", "null"]
+        warehouseId:
+          type: ["integer", "null"]
+        boletaId:
+          type: ["integer", "null"]
+
+    # --- PURCHASES ---
+    Purchase:
+      type: object
+      required: [id, warehouseId, productId, quantity, unitCost, totalCost, purchaseDate, createdAt]
+      properties:
+        id:
+          type: integer
+        warehouseId:
+          type: integer
+        warehouseName:
+          type: ["string", "null"]
+        productId:
+          type: integer
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: number
+        unitCost:
+          type: number
+        totalCost:
+          type: number
+        supplier:
+          type: ["string", "null"]
+        invoiceNumber:
+          type: ["string", "null"]
+        purchaseDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PurchaseInput:
+      type: object
+      required: [warehouseId, productId, quantity, unitCost, purchaseDate]
+      properties:
+        warehouseId:
+          type: integer
+        productId:
+          type: integer
+        quantity:
+          type: number
+        unitCost:
+          type: number
+        supplier:
+          type: ["string", "null"]
+        invoiceNumber:
+          type: ["string", "null"]
+        purchaseDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+
+    # --- WRITE-OFFS ---
+    WriteOff:
+      type: object
+      required: [id, warehouseId, productId, quantity, reason, writeOffDate, createdAt]
+      properties:
+        id:
+          type: integer
+        warehouseId:
+          type: integer
+        warehouseName:
+          type: ["string", "null"]
+        productId:
+          type: integer
+        productName:
+          type: ["string", "null"]
+        quantity:
+          type: number
+        reason:
+          type: string
+        writeOffDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    WriteOffInput:
+      type: object
+      required: [warehouseId, productId, quantity, reason, writeOffDate]
+      properties:
+        warehouseId:
+          type: integer
+        productId:
+          type: integer
+        quantity:
+          type: number
+        reason:
+          type: string
+        writeOffDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+
+    # --- ASSIGNMENTS ---
+    AssignmentItem:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: integer
+        quantity:
+          type: number
+        serialUnitIds:
+          type: array
+          items:
+            type: integer
+
+    Assignment:
+      type: object
+      required: [id, providerId, warehouseId, items, assignedAt, createdAt]
+      properties:
+        id:
+          type: integer
+        providerId:
+          type: integer
+        providerName:
+          type: ["string", "null"]
+        warehouseId:
+          type: integer
+        warehouseName:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentItem"
+        notes:
+          type: ["string", "null"]
+        assignedAt:
+          type: string
+        createdAt:
+          type: string
+
+    AssignmentInput:
+      type: object
+      required: [providerId, warehouseId, items]
+      properties:
+        providerId:
+          type: integer
+        warehouseId:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AssignmentItem"
+        notes:
+          type: ["string", "null"]
+
+    DeliveryForm:
+      type: object
+      required: [assignmentId, providerName, providerRut, warehouseName, assignedAt, items]
+      properties:
+        assignmentId:
+          type: integer
+        providerName:
+          type: string
+        providerRut:
+          type: string
+        warehouseName:
+          type: string
+        assignedAt:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeliveryFormItem"
+        notes:
+          type: ["string", "null"]
+
+    DeliveryFormItem:
+      type: object
+      required: [productName, productCode, unit, quantity]
+      properties:
+        productName:
+          type: string
+        productCode:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        serialNumbers:
+          type: array
+          items:
+            type: string
+
+    # --- MATERIAL USAGE ---
+    UsageLineItem:
+      type: object
+      required: [productId, quantityUsed]
+      properties:
+        productId:
+          type: integer
+        quantityUsed:
+          type: number
+        serialUnitId:
+          type: ["integer", "null"]
+
+    UsageInput:
+      type: object
+      required: [boletaId, items]
+      properties:
+        boletaId:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageLineItem"
+        notes:
+          type: ["string", "null"]
+
+    UsageRecord:
+      type: object
+      required: [id, boletaId, providerId, items, declaredAt]
+      properties:
+        id:
+          type: integer
+        boletaId:
+          type: integer
+        providerId:
+          type: integer
+        providerName:
+          type: ["string", "null"]
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageLineItem"
+        notes:
+          type: ["string", "null"]
+        hasNegativeBalance:
+          type: boolean
+        declaredAt:
+          type: string
+
+    # --- BOLETAS ---
+    Boleta:
+      type: object
+      required: [id, solicitud, cliente, vendedor, ubicacion, lat, lng, fechaCreacion, nroContacto, nap, codigoPlan, tipoPlan, tipoTrabajo, olt, cantidadStb, status, daysElapsed, createdAt]
+      properties:
+        id:
+          type: integer
+        solicitud:
+          type: string
+        cliente:
+          type: string
+        vendedor:
+          type: string
+        ubicacion:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        fechaCreacion:
+          type: string
+        nroContacto:
+          type: string
+        nap:
+          type: string
+        codigoPlan:
+          type: string
+        tipoPlan:
+          type: string
+        tipoTrabajo:
+          type: string
+        olt:
+          type: string
+        cantidadStb:
+          type: integer
+        status:
+          type: string
+          enum: [creada, asignada, en_proceso, ejecutada, cancelada, reprogramada, reprogramacion_pendiente]
+        providerId:
+          type: ["integer", "null"]
+        providerName:
+          type: ["string", "null"]
+        cancelReason:
+          type: ["string", "null"]
+        rescheduleDate:
+          type: ["string", "null"]
+        rescheduleReason:
+          type: ["string", "null"]
+        daysElapsed:
+          type: integer
+        isFalla:
+          type: boolean
+        startedAt:
+          type: ["string", "null"]
+        executedAt:
+          type: ["string", "null"]
+        startGpsLat:
+          type: ["number", "null"]
+        startGpsLng:
+          type: ["number", "null"]
+        executeGpsLat:
+          type: ["number", "null"]
+        executeGpsLng:
+          type: ["number", "null"]
+        createdAt:
+          type: string
+
+    BoletaList:
+      type: object
+      required: [data, total, page, limit]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Boleta"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    BoletaUpdate:
+      type: object
+      properties:
+        cliente:
+          type: string
+        nroContacto:
+          type: string
+        nap:
+          type: string
+        codigoPlan:
+          type: string
+        tipoPlan:
+          type: string
+        tipoTrabajo:
+          type: string
+        olt:
+          type: string
+        cantidadStb:
+          type: integer
+
+    BoletaMapPoint:
+      type: object
+      required: [id, solicitud, lat, lng, tipoTrabajo, status, daysElapsed]
+      properties:
+        id:
+          type: integer
+        solicitud:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        tipoTrabajo:
+          type: string
+        status:
+          type: string
+        daysElapsed:
+          type: integer
+        cliente:
+          type: string
+        providerId:
+          type: ["integer", "null"]
+        providerName:
+          type: ["string", "null"]
+
+    CsvUploadInput:
+      type: object
+      required: [csvContent]
+      properties:
+        csvContent:
+          type: string
+          description: Raw CSV content as string
+
+    CsvUploadResult:
+      type: object
+      required: [inserted, duplicates, errors, total]
+      properties:
+        inserted:
+          type: integer
+        duplicates:
+          type: integer
+        errors:
+          type: integer
+        total:
+          type: integer
+        errorDetails:
+          type: array
+          items:
+            type: string
+
+    BoletaAssignInput:
+      type: object
+      required: [boletaIds, providerId]
+      properties:
+        boletaIds:
+          type: array
+          items:
+            type: integer
+        providerId:
+          type: integer
+
+    RouteSuggestionInput:
+      type: object
+      required: [boletaIds]
+      properties:
+        boletaIds:
+          type: array
+          items:
+            type: integer
+        startLat:
+          type: ["number", "null"]
+        startLng:
+          type: ["number", "null"]
+
+    RouteSuggestion:
+      type: object
+      required: [orderedBoletaIds, waypoints]
+      properties:
+        orderedBoletaIds:
+          type: array
+          items:
+            type: integer
+        waypoints:
+          type: array
+          items:
+            $ref: "#/components/schemas/RouteWaypoint"
+        totalDistanceKm:
+          type: number
+
+    RouteWaypoint:
+      type: object
+      required: [boletaId, solicitud, lat, lng, order]
+      properties:
+        boletaId:
+          type: integer
+        solicitud:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        order:
+          type: integer
+
+    GpsLocationInput:
+      type: object
+      properties:
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+
+    ExecuteBoletaInput:
+      type: object
+      required: [materialItems]
+      properties:
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+        materialItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsageLineItem"
+        notes:
+          type: ["string", "null"]
+
+    CancelBoletaInput:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+        lat:
+          type: ["number", "null"]
+        lng:
+          type: ["number", "null"]
+
+    RescheduleInput:
+      type: object
+      required: [rescheduleDate, reason]
+      properties:
+        rescheduleDate:
+          type: string
+        reason:
+          type: string
+
+    RescheduleApprovalInput:
+      type: object
+      required: [approved]
+      properties:
+        approved:
+          type: boolean
+        rejectionReason:
+          type: ["string", "null"]
+
+    ReassignBoletaInput:
+      type: object
+      required: [providerId]
+      properties:
+        providerId:
+          type: integer
+
+    BoletaHistoryEvent:
+      type: object
+      required: [id, boletaId, event, fromStatus, toStatus, performedBy, performedAt]
+      properties:
+        id:
+          type: integer
+        boletaId:
+          type: integer
+        event:
+          type: string
+        fromStatus:
+          type: ["string", "null"]
+        toStatus:
+          type: string
+        performedBy:
+          type: string
+        performedByRole:
+          type: ["string", "null"]
+        gpsLat:
+          type: ["number", "null"]
+        gpsLng:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        performedAt:
+          type: string
+
+    PendingReschedule:
+      type: object
+      required: [boletaId, solicitud, providerId, providerName, requestedDate, reason, requestedAt]
+      properties:
+        boletaId:
+          type: integer
+        solicitud:
+          type: string
+        providerId:
+          type: integer
+        providerName:
+          type: string
+        requestedDate:
+          type: string
+        reason:
+          type: string
+        requestedAt:
+          type: string
+
+    GeneratedMessage:
+      type: object
+      required: [boletaId, message]
+      properties:
+        boletaId:
+          type: integer
+        message:
+          type: string
+
+    # --- KPIs ---
+    BoletasKpi:
+      type: object
+      required: [period, totalBoletas, creadas, asignadas, enProceso, ejecutadas, canceladas, reprogramadas, executionRate, avgSlaHours, earlyFailureRate, byType]
+      properties:
+        period:
+          type: string
+        totalBoletas:
+          type: integer
+        creadas:
+          type: integer
+        asignadas:
+          type: integer
+        enProceso:
+          type: integer
+        ejecutadas:
+          type: integer
+        canceladas:
+          type: integer
+        reprogramadas:
+          type: integer
+        executionRate:
+          type: number
+        avgSlaHours:
+          type: number
+        earlyFailureRate:
+          type: number
+        byType:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoletaTypeCount"
+        byProvider:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProviderKpi"
+
+    InventoryKpi:
+      type: object
+      required: [period, totalPurchasesValue, totalWriteOffsValue, lowStockProducts, materialEfficiency]
+      properties:
+        period:
+          type: string
+        totalPurchasesValue:
+          type: number
+        totalWriteOffsValue:
+          type: number
+        lowStockProducts:
+          type: integer
+        materialEfficiency:
+          type: number
+        topUsedProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductUsageStat"
+
+    ProductUsageStat:
+      type: object
+      required: [productId, productName, unit, totalUsed]
+      properties:
+        productId:
+          type: integer
+        productName:
+          type: string
+        unit:
+          type: string
+        totalUsed:
+          type: number
+
+    # --- DASHBOARD ---
+    DashboardSummary:
+      type: object
+      required: [totalBoletas, boletasCreadas, boletasEjecutadas, totalProviders, activeProviders, lowStockAlerts, pendingReschedules, boletasHoy]
+      properties:
+        totalBoletas:
+          type: integer
+        boletasCreadas:
+          type: integer
+        boletasEjecutadas:
+          type: integer
+        totalProviders:
+          type: integer
+        activeProviders:
+          type: integer
+        lowStockAlerts:
+          type: integer
+        pendingReschedules:
+          type: integer
+        boletasHoy:
+          type: integer
+
+    ActivityEvent:
+      type: object
+      required: [id, type, description, performedBy, occurredAt]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+        description:
+          type: string
+        relatedId:
+          type: ["integer", "null"]
+        relatedType:
+          type: ["string", "null"]
+        performedBy:
+          type: string
+        occurredAt:
+          type: string
+
+    BoletaTypeCount:
+      type: object
+      required: [tipoTrabajo, count]
+      properties:
+        tipoTrabajo:
+          type: string
+        count:
+          type: integer
+
+    BoletaStatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    # --- MESSAGES ---
+    MessageTemplate:
+      type: object
+      required: [id, template, variables, updatedAt]
+      properties:
+        id:
+          type: integer
+        template:
+          type: string
+        variables:
+          type: array
+          items:
+            type: string
+        updatedAt:
+          type: string
+
+    MessageTemplateUpdate:
+      type: object
+      required: [template]
+      properties:
+        template:
+          type: string
+
+    # --- FORM TEMPLATES ---
+    FormTemplateProductLine:
+      type: object
+      required: [productId, order]
+      properties:
+        productId:
+          type: integer
+        order:
+          type: integer
+
+    FormTemplate:
+      type: object
+      required: [id, name, productLines, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        productLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormTemplateProductLine"
+        createdAt:
+          type: string
+
+    FormTemplateInput:
+      type: object
+      required: [name, productLines]
+      properties:
+        name:
+          type: string
+        productLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormTemplateProductLine"
+
+    FormTemplateUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        productLines:
+          type: array
+          items:
+            $ref: "#/components/schemas/FormTemplateProductLine"
